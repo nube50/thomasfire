@@ -53,9 +53,10 @@ function menu() {
         echo "=============================="
         echo "1) Agregar regla (puerto/protocolo)"
         echo "2) Quitar regla (puerto/protocolo)"
-        echo "3) Listar reglas activas"
-        echo "4) Recargar firewall"
-        echo "5) Salir"
+        echo "3) Listar reglas activas en firewalld"
+        echo "4) Listar puertos abiertos en el sistema"
+        echo "5) Recargar firewall"
+        echo "6) Salir"
         echo "=============================="
         read -p "Elige una opción: " opcion
 
@@ -77,10 +78,18 @@ function menu() {
                 sudo firewall-cmd --zone=public --list-ports
                 ;;
             4)
+                echo "📡 Puertos abiertos en escucha:"
+                if command -v ss &> /dev/null; then
+                    sudo ss -tulnp
+                else
+                    sudo netstat -tulnp
+                fi
+                ;;
+            5)
                 sudo firewall-cmd --reload
                 echo "🔄 Firewall recargado."
                 ;;
-            5)
+            6)
                 echo "👋 Saliendo..."
                 exit 0
                 ;;
@@ -107,6 +116,14 @@ if [[ $# -gt 0 ]]; then
         list)
             sudo firewall-cmd --zone=public --list-ports
             ;;
+        abiertos)
+            echo "📡 Puertos abiertos en escucha:"
+            if command -v ss &> /dev/null; then
+                sudo ss -tulnp
+            else
+                sudo netstat -tulnp
+            fi
+            ;;
         reload)
             sudo firewall-cmd --reload
             echo "🔄 Firewall recargado."
@@ -118,7 +135,7 @@ if [[ $# -gt 0 ]]; then
             echo "✅ thomasfire desinstalado correctamente."
             ;;
         *)
-            echo "Uso: thomasfire [add|remove|list|reload|borrar] [puerto] [tcp/udp]"
+            echo "Uso: thomasfire [add|remove|list|abiertos|reload|borrar] [puerto] [tcp/udp]"
             ;;
     esac
 else
@@ -136,7 +153,7 @@ _thomasfire() {
     local cur prev opts
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
-    opts="add remove list reload borrar"
+    opts="add remove list abiertos reload borrar"
 
     if [[ ${COMP_CWORD} == 1 ]]; then
         COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
@@ -161,6 +178,7 @@ echo "Ejemplos:"
 echo "   thomasfire add 5667 udp"
 echo "   thomasfire remove 5667 udp"
 echo "   thomasfire list"
+echo "   thomasfire abiertos"
 echo "   thomasfire reload"
-echo "   thomasfire borrar   (para eliminar el script)"
-echo "   thomasfire          (para abrir menú interactivo)"
+echo "   thomasfire borrar"
+echo "   thomasfire   (para abrir menú interactivo)"
